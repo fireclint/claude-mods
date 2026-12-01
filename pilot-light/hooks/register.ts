@@ -56,6 +56,9 @@ type Timer = ReturnType<EngineInterface['clock']['after']>
 let timer: Timer | undefined
 // Whether the turn running now was started by our own poke.
 let isPokeTurn = false
+// A "💰 saved" line waiting to be posted when the reply ends
+// (a line posted in the middle of a reply doesn't show up).
+let pendingNote: string | undefined
 
 // ─── Money helpers ───────────────────────────────────────────────────────────
 function priceFor(model: string): Price {
@@ -179,6 +182,9 @@ async function poke($: EngineInterface) {
   await update($, pokes, n => n + 1)
   const tag = (await read($, demo)) ? ' (demo)' : ''
   $.ui.toast(`☕ pilot-light${tag}: poking to keep the cache warm (${used + 1}/${MAX_POKES})`)
+  // Mark the coming turn as ours HERE: the mod's own prompt.submit hook
+  // doesn't see a prompt this same mod submits.
+  isPokeTurn = true
   void $.prompt.submit({ text: POKE_TEXT })
 }
 
@@ -201,9 +207,13 @@ async function recordRequest($: EngineInterface, u: TurnUsage, sentAt: number) {
     if (await read($, armed)) {
       await update($, armed, () => false)
       const lastReal = await read($, lastRealAt)
-      const wouldHaveExpired = lastReal > 0 && sentAt - lastReal > (await lifetimeMs($))
+      const life = await lifetimeMs($)
+      // You were away long enough that the cache would have expired on its own...
+      const wouldHaveExpired = lastReal > 0 && sentAt - lastReal > life
+      // ...but a poke kept it warm up to the moment you came back.
+      const keptWarm = sentAt - (await read($, lastCacheAt)) < life
 
-      if (wouldHaveExpired && u.cache_read_input_tokens > 0) {
+      if (wouldHaveExpired && keptWarm && u.cache_read_input_tokens > 0) {
         // (In demo mode the real cache never went cold, so this saving is simulated:
         //  it's what a rewrite WOULD have cost if the cache had really lasted 2 minutes.)
         const saved = rescueValue(u.cache_read_input_tokens, u.model, t)
@@ -215,9 +225,8 @@ async function recordRequest($: EngineInterface, u: TurnUsage, sentAt: number) {
           rescues: s.rescues + 1,
           model: u.model,
         }))
-        await postInChat(
-          $,
-          `💰 pilot-light${isDemo ? ' (demo, simulated)' : ''}: the warm cache just saved ${shortTokens(u.cache_read_input_tokens)} tokens from being rewritten (~${dollars(saved)})`,
+        pendingNote = (
+          `💰 pilot-light${isDemo ? ' (demo, simulated)' : ''}: the warm cache just saved ${shortTokens(u.cache_read_input_tokens)} tokens from being rewritten (~${dollars(saved)})`
         )
       }
     }
@@ -286,6 +295,8 @@ export const register: Register = on => {
   //     (Skipped for our own pokes and for helper agents.)
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined && !isPokeTurn) {
+      if (pendingNote) await postInChat($, pendingNote)
+      pendingNote = undefined
       const s = await read($, savings) // tokens used are always real
       const isDemo = await read($, demo)
       const money = isDemo ? `${savedText(await read($, demoSavings))} (demo, simulated)` : `${savedText(s)} this session`
@@ -297,7 +308,8 @@ export const register: Register = on => {
 
   // 3. Each new message: was it our poke, or you? A message from YOU resets the poke counter.
   on('prompt.submit', async ($, e, next) => {
-    isPokeTurn = e.origin.kind === 'plugin' && e.origin.name === $.plugin.name
+    // Any message that isn't our own poke starts a real turn.
+    if (!(e.origin.kind === 'plugin' && e.origin.name === $.plugin.name)) isPokeTurn = false
     if (e.origin.kind === 'composer') await update($, pokes, () => 0)
 
     return next(e)
@@ -338,7 +350,9 @@ export const register: Register = on => {
     return {
       text: [
         await statusText($),
-        `Cache lifetime: ${t}. A poke goes out ${MARGIN_MS[t] / 60_000} min before it expires, at most ${MAX_POKES} in a row while you're away.`,
+        isDemo
+          ? `Cache lifetime: 2 minutes (demo; the real one is ${t}). A poke goes out 30 seconds before it expires, at most ${MAX_POKES} in a row while you're away.`
+          : `Cache lifetime: ${t}. A poke goes out ${MARGIN_MS[t] / 60_000} min before it expires, at most ${MAX_POKES} in a row while you're away.`,
         ...demoLines,
         '',
         `🔥 Tokens used this session: ${shortTokens(s.used)}`,
