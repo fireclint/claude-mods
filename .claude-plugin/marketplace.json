@@ -6,8 +6,8 @@
   "description": "Claude Code mods by CodeCommerce.",
   "plugins": [
     {
-      "name": "pilot-light",
-      "source": "./pilot-light",
+      "name": "cache-pulse",
+      "source": "./cache-pulse",
       "description": "Keeps Claude's prompt cache warm while you step away, and shows in the chat your tokens used and roughly how many dollars it saved."
     }
   ]

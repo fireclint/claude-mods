@@ -8,14 +8,14 @@ A **mod** is a small plugin that runs inside Claude Code and changes how it beha
 
 | Mod | What it does |
 |---|---|
-| [pilot-light](./pilot-light) | Keeps Claude's prompt cache warm while you step away, and shows in the chat your tokens used and roughly how many dollars it saved. |
+| [cache-pulse](./cache-pulse) | Keeps Claude's prompt cache warm while you step away, and shows in the chat your tokens used and roughly how many dollars it saved. |
 
 ## Install
 
 In Claude Code, at the prompt:
 
 ```
-/plugin install pilot-light --marketplace fireclint/claude-mods
+/plugin install cache-pulse --marketplace fireclint/claude-mods
 ```
 
 Answer `y` to add the marketplace, then pick a scope. The mod is active right away.
@@ -23,7 +23,7 @@ Answer `y` to add the marketplace, then pick a scope. The mod is active right aw
 To remove it later:
 
 ```
-/plugin uninstall pilot-light
+/plugin uninstall cache-pulse
 ```
 
 ## How this repo is laid out
@@ -31,7 +31,7 @@ To remove it later:
 ```
 claude-mods/
 ├── .claude-plugin/marketplace.json   the catalog: lists every mod in this repo
-└── pilot-light/                      one folder per mod
+└── cache-pulse/                      one folder per mod
 ```
 
 Each new mod is a new folder plus one line in `marketplace.json`.

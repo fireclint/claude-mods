@@ -1,6 +1,6 @@
-# pilot-light
+# cache-pulse
 
-Like a stove's pilot light, a tiny flame kept burning so the burner lights instantly.
+A steady pulse that keeps your Claude Code session's prompt cache alive while you're away.
 
 A Claude Code mod that keeps Claude's prompt cache warm while you step away, and tells you in the chat how much that saved.
 
@@ -9,7 +9,7 @@ A Claude Code mod that keeps Claude's prompt cache warm while you step away, and
 In Claude Code, at the prompt:
 
 ```
-/plugin install pilot-light --marketplace fireclint/claude-mods
+/plugin install cache-pulse --marketplace fireclint/claude-mods
 ```
 
 Answer `y` to add the marketplace, then pick a scope.
@@ -24,13 +24,13 @@ Every reply, Claude re-reads your whole conversation. The **prompt cache** makes
 - After each of Claude's replies, it posts a line **in the chat** with the session's running totals:
 
   ```
-  🔥 pilot-light: 412.8k tokens used · ~$2.31 saved this session
+  💓 cache-pulse: 412.8k tokens used · ~$2.31 saved this session
   ```
 
 - When you come back to a cache it kept warm, it says so in the chat as it happens:
 
   ```
-  💰 pilot-light: the warm cache just saved 150.0k tokens from being rewritten (~$1.17)
+  💰 cache-pulse: the warm cache just saved 150.0k tokens from being rewritten (~$1.17)
   ```
 
   Both lines are notices: you see them, Claude never reads them, so they cost no tokens.
@@ -41,10 +41,10 @@ Every reply, Claude re-reads your whole conversation. The **prompt cache** makes
 
 | Command | What it does |
 |---|---|
-| `/pilot-light` or `/pilot-light status` | Prints tokens used and the savings breakdown into the chat |
-| `/pilot-light on` / `off` | Turns poking on or off |
-| `/pilot-light reset` | Zeroes the savings counters |
-| `/pilot-light demo on` / `demo off` | Demo mode: pretends the cache lasts 2 minutes, so you can watch a poke and a (simulated) saving in a few minutes. Demo savings are kept separate from real ones |
+| `/cache-pulse` or `/cache-pulse status` | Prints tokens used and the savings breakdown into the chat |
+| `/cache-pulse on` / `off` | Turns poking on or off |
+| `/cache-pulse reset` | Zeroes the savings counters |
+| `/cache-pulse demo on` / `demo off` | Demo mode: pretends the cache lasts 2 minutes, so you can watch a poke and a (simulated) saving in a few minutes. Demo savings are kept separate from real ones |
 
 ## How savings are estimated
 
@@ -58,7 +58,7 @@ Prices are Anthropic API list prices (November 2026) for the model that answered
 ## Files
 
 ```
-pilot-light/
+cache-pulse/
 ├── .claude-plugin/plugin.json   name, version, description
 ├── hooks/hooks.json             points to the code
 ├── hooks/register.ts            the mod itself

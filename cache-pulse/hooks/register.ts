@@ -7,16 +7,16 @@ import type { Savings, Ttl } from '../types'
 // Unlike plain variables, these survive a reload of the mod.
 const NO_SAVINGS: Savings = { used: 0, usd: 0, tokens: 0, pokeCostUsd: 0, rescues: 0, model: '' }
 
-const enabled = atom({ plugin: 'pilot-light', key: 'enabled' } as const, true)
-const lastCacheAt = atom({ plugin: 'pilot-light', key: 'lastCacheAt' } as const, 0)
-const lastRealAt = atom({ plugin: 'pilot-light', key: 'lastRealAt' } as const, 0)
-const ttl = atom({ plugin: 'pilot-light', key: 'ttl' } as const, '1h' as Ttl)
-const pokes = atom({ plugin: 'pilot-light', key: 'pokes' } as const, 0)
-const armed = atom({ plugin: 'pilot-light', key: 'armed' } as const, false)
-const savings = atom({ plugin: 'pilot-light', key: 'savings' } as const, NO_SAVINGS)
+const enabled = atom({ plugin: 'cache-pulse', key: 'enabled' } as const, true)
+const lastCacheAt = atom({ plugin: 'cache-pulse', key: 'lastCacheAt' } as const, 0)
+const lastRealAt = atom({ plugin: 'cache-pulse', key: 'lastRealAt' } as const, 0)
+const ttl = atom({ plugin: 'cache-pulse', key: 'ttl' } as const, '1h' as Ttl)
+const pokes = atom({ plugin: 'cache-pulse', key: 'pokes' } as const, 0)
+const armed = atom({ plugin: 'cache-pulse', key: 'armed' } as const, false)
+const savings = atom({ plugin: 'cache-pulse', key: 'savings' } as const, NO_SAVINGS)
 // Demo mode: a pretend 2-minute cache, with its own (simulated) savings kept apart
-const demo = atom({ plugin: 'pilot-light', key: 'demo' } as const, false)
-const demoSavings = atom({ plugin: 'pilot-light', key: 'demoSavings' } as const, NO_SAVINGS)
+const demo = atom({ plugin: 'cache-pulse', key: 'demo' } as const, false)
+const demoSavings = atom({ plugin: 'cache-pulse', key: 'demoSavings' } as const, NO_SAVINGS)
 
 // ─── Settings ────────────────────────────────────────────────────────────────
 const MAX_POKES = 3 // after 3 pokes in a row with no message from you, let it go cold
@@ -25,7 +25,7 @@ const MARGIN_MS: Record<Ttl, number> = { '5m': 60_000, '1h': 5 * 60_000 } // pok
 const DEMO_LIFETIME_MS = 2 * 60_000 // demo mode pretends the cache lasts 2 minutes...
 const DEMO_MARGIN_MS = 30_000 // ...and pokes 30 seconds before that
 const POKE_TEXT =
-  'Cache keep-alive ping from the pilot-light mod. Reply with only the word: ok'
+  'Cache keep-alive ping from the cache-pulse mod. Reply with only the word: ok'
 
 // ─── Prices (Anthropic API list prices, $ per million tokens, Nov 2026) ─────
 // Cache WRITES cost 1.25x the input price (5-minute cache) or 2x (1-hour cache).
@@ -140,13 +140,13 @@ function timeLeft(ms: number): string {
 }
 
 async function statusText($: EngineInterface) {
-  if (!(await read($, enabled))) return '☕ pilot-light: off'
+  if (!(await read($, enabled))) return '☕ cache-pulse: off'
   const tag = (await read($, demo)) ? '🎬 DEMO · ' : ''
   const s = await activeSavings($)
   const net = s.usd - s.pokeCostUsd
   const money = s.rescues > 0 || s.pokeCostUsd > 0 ? ` · saved ~${dollars(net)}` : ''
   const left = await msLeft($)
-  if (left === undefined) return `${tag}☕ pilot-light: waiting for the first reply${money}`
+  if (left === undefined) return `${tag}☕ cache-pulse: waiting for the first reply${money}`
   if (left <= 0) return `${tag}🧊 cache cold${money}`
 
   return `${tag}☕ cache warm · ${timeLeft(left)} left · pokes ${await read($, pokes)}/${MAX_POKES}${money}`
@@ -175,13 +175,13 @@ async function poke($: EngineInterface) {
 
   const used = await read($, pokes)
   if (used >= MAX_POKES) {
-    $.ui.toast(`🧊 pilot-light: used all ${MAX_POKES} pokes, letting the cache go cold`)
+    $.ui.toast(`🧊 cache-pulse: used all ${MAX_POKES} pokes, letting the cache go cold`)
     return
   }
 
   await update($, pokes, n => n + 1)
   const tag = (await read($, demo)) ? ' (demo)' : ''
-  $.ui.toast(`☕ pilot-light${tag}: poking to keep the cache warm (${used + 1}/${MAX_POKES})`)
+  $.ui.toast(`☕ cache-pulse${tag}: poking to keep the cache warm (${used + 1}/${MAX_POKES})`)
   // Mark the coming turn as ours HERE: the mod's own prompt.submit hook
   // doesn't see a prompt this same mod submits.
   isPokeTurn = true
@@ -226,7 +226,7 @@ async function recordRequest($: EngineInterface, u: TurnUsage, sentAt: number) {
           model: u.model,
         }))
         pendingNote = (
-          `💰 pilot-light${isDemo ? ' (demo, simulated)' : ''}: the warm cache just saved ${shortTokens(u.cache_read_input_tokens)} tokens from being rewritten (~${dollars(saved)})`
+          `💰 cache-pulse${isDemo ? ' (demo, simulated)' : ''}: the warm cache just saved ${shortTokens(u.cache_read_input_tokens)} tokens from being rewritten (~${dollars(saved)})`
         )
       }
     }
@@ -260,8 +260,8 @@ export const register: Register = on => {
   //    once-a-minute status refresh, and re-arm the alarm from saved memory.
   on('session.start', async ($, e, next) => {
     await $.command.register({
-      name: 'pilot-light',
-      description: 'Keep the prompt cache warm and show savings: /pilot-light on | off | status | reset | demo on | demo off',
+      name: 'cache-pulse',
+      description: 'Keep the prompt cache warm and show savings: /cache-pulse on | off | status | reset | demo on | demo off',
       argumentHint: 'on | off | status | reset | demo on | demo off',
     })
     $.clock.every(10_000, () => void showStatus($))
@@ -300,7 +300,7 @@ export const register: Register = on => {
       const s = await read($, savings) // tokens used are always real
       const isDemo = await read($, demo)
       const money = isDemo ? `${savedText(await read($, demoSavings))} (demo, simulated)` : `${savedText(s)} this session`
-      await postInChat($, `🔥 pilot-light: ${shortTokens(s.used)} tokens used · ${money}`)
+      await postInChat($, `💓 cache-pulse: ${shortTokens(s.used)} tokens used · ${money}`)
     }
 
     return next(e)
@@ -315,8 +315,8 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // 4. The /pilot-light command.
-  on('command.run', { command: 'pilot-light' }, async ($, e) => {
+  // 4. The /cache-pulse command.
+  on('command.run', { command: 'cache-pulse' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
 
     if (arg === 'on' || arg === 'off') {
@@ -343,7 +343,7 @@ export const register: Register = on => {
           '🎬 DEMO MODE: pretending the cache lasts 2 minutes. A poke goes out 90 seconds after the last message.',
           '   To film a rescue: send a message, wait for the poke, then send another once 2 minutes have passed.',
           `   Demo savings (simulated, not counted below): ${savedText(d)} · rescues ${d.rescues} · pokes cost ~${dollars(d.pokeCostUsd)}`,
-          '   Turn off with /pilot-light demo off',
+          '   Turn off with /cache-pulse demo off',
         ]
       : []
 
@@ -355,7 +355,7 @@ export const register: Register = on => {
           : `Cache lifetime: ${t}. A poke goes out ${MARGIN_MS[t] / 60_000} min before it expires, at most ${MAX_POKES} in a row while you're away.`,
         ...demoLines,
         '',
-        `🔥 Tokens used this session: ${shortTokens(s.used)}`,
+        `💓 Tokens used this session: ${shortTokens(s.used)}`,
         `💰 Savings this session${s.model ? ` (priced as ${s.model})` : ''}: ${savedText(s)}`,
         `   Rescues: ${s.rescues} (you came back to a cache that would have gone cold)`,
         `   Tokens read from cache instead of rewritten: ${shortTokens(s.tokens)}`,

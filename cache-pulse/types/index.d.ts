@@ -13,7 +13,7 @@ export type Savings = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'pilot-light': {
+    'cache-pulse': {
       enabled: boolean
       lastCacheAt: number
       lastRealAt: number

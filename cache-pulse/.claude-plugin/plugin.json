@@ -1,5 +1,5 @@
 {
-  "name": "pilot-light",
+  "name": "cache-pulse",
   "version": "1.0.0",
   "description": "Keeps Claude's prompt cache warm while you step away, and shows in the chat your tokens used and roughly how many dollars it saved.",
   "author": {
