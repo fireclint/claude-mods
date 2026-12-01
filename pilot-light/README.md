@@ -1,0 +1,65 @@
+# pilot-light
+
+Like a stove's pilot light, a tiny flame kept burning so the burner lights instantly.
+
+A Claude Code mod that keeps Claude's prompt cache warm while you step away, and tells you in the chat how much that saved.
+
+## Install
+
+In Claude Code, at the prompt:
+
+```
+/plugin install pilot-light --marketplace fireclint/claude-mods
+```
+
+Answer `y` to add the marketplace, then pick a scope.
+
+## Why
+
+Every reply, Claude re-reads your whole conversation. The **prompt cache** makes that cheap, but it expires after 5 minutes or 1 hour of inactivity. Come back after that and your next message pays to rebuild it: 1.25x to 2x the normal input price, instead of the 0.025x to 0.1x a cache read costs.
+
+## What it does
+
+- Just before the cache expires, it sends Claude a tiny "reply with ok" poke so the cache stays warm. It stops after 3 pokes in a row if you don't come back.
+- After each of Claude's replies, it posts a line **in the chat** with the session's running totals:
+
+  ```
+  🔥 pilot-light: 412.8k tokens used · ~$2.31 saved this session
+  ```
+
+- When you come back to a cache it kept warm, it says so in the chat as it happens:
+
+  ```
+  💰 pilot-light: the warm cache just saved 150.0k tokens from being rewritten (~$1.17)
+  ```
+
+  Both lines are notices: you see them, Claude never reads them, so they cost no tokens.
+
+- The status line shows a countdown: `☕ cache warm · 52m left · pokes 0/3`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/pilot-light` or `/pilot-light status` | Prints tokens used and the savings breakdown into the chat |
+| `/pilot-light on` / `off` | Turns poking on or off |
+| `/pilot-light reset` | Zeroes the savings counters |
+
+## How savings are estimated
+
+A "rescue" counts only when a poke kept the cache warm **and** you were away longer than the cache lifetime, so the cache would otherwise have expired.
+
+- **Saved** = tokens read × (cache-write price − cache-read price)
+- **Net** = saved − what the pokes cost
+
+Prices are Anthropic API list prices (November 2026) for the model that answered. On a Pro or Max subscription you don't pay per token, so read the dollar figure as usage-limit headroom.
+
+## Files
+
+```
+pilot-light/
+├── .claude-plugin/plugin.json   name, version, description
+├── hooks/hooks.json             points to the code
+├── hooks/register.ts            the mod itself
+└── types/index.d.ts             the values it remembers ($.state)
+```

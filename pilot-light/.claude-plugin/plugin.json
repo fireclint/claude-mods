@@ -1,0 +1,10 @@
+{
+  "name": "pilot-light",
+  "version": "1.0.0",
+  "description": "Keeps Claude's prompt cache warm while you step away, and shows in the chat your tokens used and roughly how many dollars it saved.",
+  "author": {
+    "name": "CodeCommerce"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts"
+}

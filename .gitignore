@@ -1,0 +1,6 @@
+# macOS and editor clutter
+.DS_Store
+*.log
+
+# Written by Claude Code when it loads a mod; not part of the source
+.claude-plugin/types/
