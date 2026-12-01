@@ -21,6 +21,8 @@ declare module 'claude-code' {
       pokes: number
       armed: boolean
       savings: Savings
+      demo: boolean
+      demoSavings: Savings
     }
   }
 }

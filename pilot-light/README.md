@@ -44,6 +44,7 @@ Every reply, Claude re-reads your whole conversation. The **prompt cache** makes
 | `/pilot-light` or `/pilot-light status` | Prints tokens used and the savings breakdown into the chat |
 | `/pilot-light on` / `off` | Turns poking on or off |
 | `/pilot-light reset` | Zeroes the savings counters |
+| `/pilot-light demo on` / `demo off` | Demo mode: pretends the cache lasts 2 minutes, so you can watch a poke and a (simulated) saving in a few minutes. Demo savings are kept separate from real ones |
 
 ## How savings are estimated
 
